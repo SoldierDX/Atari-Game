@@ -6,7 +6,8 @@ from constants import (
     VELOCIDADE_JOGADOR, LARGURA_JOGADOR, ALTURA_JOGADOR,
     VELOCIDADE_TIRO, LARGURA_TIRO, ALTURA_TIRO,
     VELOCIDADE_MIN_ASTEROIDE, VELOCIDADE_MAX_ASTEROIDE,
-    LARGURA_MIN_ASTEROIDE, LARGURA_MAX_ASTEROIDE
+    LARGURA_MIN_ASTEROIDE, LARGURA_MAX_ASTEROIDE,
+    VELOCIDADE_DASH, DURACAO_DASH, COOLDOWN_DASH
 )
 
 class Player(pygame.sprite.Sprite):
@@ -35,22 +36,67 @@ class Player(pygame.sprite.Sprite):
         # Armazena a velocidade da nave
         self.speed = VELOCIDADE_JOGADOR
 
+        # Atributos para controle do Dash Lateral
+        self.em_dash = False              # Indica se a nave está no meio de um dash
+        self.ultimo_dash = 0              # Tempo do último dash (em ms)
+        self.direcao_dash = 0             # Direção atual do dash: -1 (esquerda), 1 (direita)
+        self.tempo_inicio_dash = 0        # Tempo de início do dash atual (em ms)
+        self.ultima_direcao = 1           # Guarda a última direção horizontal (-1 ou 1)
+        self.velocidade_dash = VELOCIDADE_DASH
+        self.duracao_dash = DURACAO_DASH
+        self.dash_cooldown = COOLDOWN_DASH
+
     def update(self):
         """
-        Atualiza a posição do jogador com base nas teclas pressionadas.
-        Garante que a nave permaneça dentro dos limites da tela.
+        Atualiza a posição do jogador com base nas teclas pressionadas ou no dash ativo.
+        Garante que a nave permaneça dentro dos limites horizontais da tela.
         """
-        keys = pygame.key.get_pressed()
-        if keys[pygame.K_LEFT]:
-            self.rect.x -= self.speed
-        if keys[pygame.K_RIGHT]:
-            self.rect.x += self.speed
+        tempo_atual = pygame.time.get_ticks()
+        
+        # Processa o movimento especial do dash
+        if self.em_dash:
+            if tempo_atual - self.tempo_inicio_dash < self.duracao_dash:
+                self.rect.x += self.direcao_dash * self.velocidade_dash
+            else:
+                self.em_dash = False
+        else:
+            # Movimentação padrão da nave
+            keys = pygame.key.get_pressed()
+            if keys[pygame.K_LEFT]:
+                self.rect.x -= self.speed
+                self.ultima_direcao = -1
+            elif keys[pygame.K_RIGHT]:
+                self.rect.x += self.speed
+                self.ultima_direcao = 1
             
-        # Limita a movimentação para não ultrapassar as bordas laterais da tela
+        # Garante que o jogador não ultrapasse os limites da tela
         if self.rect.left < 0:
             self.rect.left = 0
         if self.rect.right > LARGURA_TELA:
             self.rect.right = LARGURA_TELA
+
+    def ativar_dash(self):
+        """
+        Tenta ativar o dash lateral da nave caso o cooldown já tenha passado.
+        Define a direção com base no input atual ou na última direção percorrida.
+        """
+        tempo_atual = pygame.time.get_ticks()
+        if tempo_atual - self.ultimo_dash >= self.dash_cooldown and not self.em_dash:
+            keys = pygame.key.get_pressed()
+            direcao = 0
+            if keys[pygame.K_LEFT]:
+                direcao = -1
+            elif keys[pygame.K_RIGHT]:
+                direcao = 1
+                
+            # Caso o jogador esteja parado, o dash ocorre na última direção de movimento
+            if direcao == 0:
+                direcao = self.ultima_direcao
+                
+            self.em_dash = True
+            self.direcao_dash = direcao
+            self.tempo_inicio_dash = tempo_atual
+            self.ultimo_dash = tempo_atual
 
     def shoot(self):
         """
@@ -131,3 +177,37 @@ class Asteroid(pygame.sprite.Sprite):
         # Se o asteroide sair completamente pelo fundo da tela
         if self.rect.top > ALTURA_TELA:
             self.kill()
+
+
+class DashTrail(pygame.sprite.Sprite):
+    """
+    Efeito visual de rastro (ghosting) verde clássico deixado pelo jogador durante o dash.
+    Este sprite diminui sua transparência gradualmente (fade out) até desaparecer da tela.
+    """
+    def __init__(self, pos_centro, imagem_jogador):
+        super().__init__()
+        # Cria uma cópia da imagem atual da nave do jogador
+        self.image = imagem_jogador.copy()
+        
+        # Define a opacidade inicial para torná-lo translúcido
+        self.alpha = 150
+        self.image.set_alpha(self.alpha)
+        
+        self.rect = self.image.get_rect(center=pos_centro)
+        self.tempo_criacao = pygame.time.get_ticks()
+        self.duracao = 200  # Duração total do rastro em milissegundos
+        
+    def update(self, *args, **kwargs):
+        """
+        Atualiza a opacidade do rastro com base no tempo decorrido.
+        Remove o rastro quando a duração expirar.
+        """
+        tempo_atual = pygame.time.get_ticks()
+        tempo_decorrido = tempo_atual - self.tempo_criacao
+        
+        if tempo_decorrido >= self.duracao:
+            self.kill()
+        else:
+            # Calcula o fade out linear
+            fator_fade = 1.0 - (tempo_decorrido / self.duracao)
+            self.image.set_alpha(int(self.alpha * fator_fade))

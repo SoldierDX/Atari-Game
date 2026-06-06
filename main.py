@@ -6,7 +6,7 @@ from constants import (
     LARGURA_TELA, ALTURA_TELA, FPS, COR_FUNDO, COR_TEXTO,
     INTERVALO_SPAWN_ASTEROIDE
 )
-from sprites import Player, Asteroid
+from sprites import Player, Asteroid, DashTrail
 
 def main():
     """
@@ -91,6 +91,10 @@ def main():
                         tiro = player.shoot()
                         all_sprites.add(tiro)
                         bullets.add(tiro)
+                elif event.key in (pygame.K_LSHIFT, pygame.K_z, pygame.K_x):
+                    if not game_over:
+                        # Ativa a mecânica de dash lateral do jogador
+                        player.ativar_dash()
         
         # -------------------------------------------------------------
         # Atualização do Estado do Jogo (Física e Lógica)
@@ -103,6 +107,11 @@ def main():
                 asteroids.add(novo_asteroide)
                 ultimo_spawn = tempo_atual
             
+            # Cria o rastro de ghosting se o jogador estiver em dash
+            if player.em_dash:
+                rastro = DashTrail(player.rect.center, player.image)
+                all_sprites.add(rastro)
+
             # Atualiza todos os elementos visuais ativos na tela
             all_sprites.update()
             

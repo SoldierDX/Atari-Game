@@ -14,9 +14,14 @@ COR_TIRO = (255, 255, 0)       # Amarelo para os projéteis
 COR_ASTEROIDE = (255, 69, 0)   # Vermelho-alaranjado para os asteroides perigosos
 
 # Configurações do Jogador (Nave)
-VELOCIDADE_JOGADOR = 7
+VELOCIDADE_JOGADOR = 9  # Velocidade aumentada de 7 para 9
 LARGURA_JOGADOR = 50
 ALTURA_JOGADOR = 40
+
+# Configurações do Dash Lateral do Jogador
+VELOCIDADE_DASH = 22       # Velocidade de deslocamento rápido durante o dash
+DURACAO_DASH = 150         # Duração do dash em milissegundos
+COOLDOWN_DASH = 800        # Tempo de recarga do dash em milissegundos
 
 # Configurações do Tiro (Bullet)
 VELOCIDADE_TIRO = 10
